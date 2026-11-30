@@ -47,6 +47,7 @@ def build_parser() -> argparse.ArgumentParser:
     video.add_argument("--input", required=True)
     video.add_argument("--output", required=True)
     video.add_argument("--mode", default="correct")
+    video.add_argument("--cpu", action="store_true", help="GPU 대신 CPU로 모든 프레임을 처리합니다.")
     video.set_defaults(func=command_video)
 
     webcam = sub.add_parser("webcam", help="웹캠 미리보기를 엽니다. 카메라가 없으면 종료합니다.")
@@ -54,6 +55,7 @@ def build_parser() -> argparse.ArgumentParser:
     webcam.add_argument("--camera", type=int, default=0, help="카메라 번호. 기본값 0")
     webcam.add_argument("--mode", default="correct")
     webcam.add_argument("--snapshot-dir", default="output", help="s 키로 저장할 폴더")
+    webcam.add_argument("--cpu", action="store_true", help="GPU 대신 CPU로 받은 프레임을 모두 처리합니다.")
     webcam.set_defaults(func=command_webcam)
 
     benchmark = sub.add_parser("benchmark", help="색 변환만의 처리 시간을 측정합니다.")
@@ -151,47 +153,56 @@ def command_image(args: argparse.Namespace) -> int:
 
 def command_video(args: argparse.Namespace) -> int:
     profile = resolve_profile(args)
+    processor, device = _open_processor(force_cpu=args.cpu)
     source = VideoSource(args.input)
     source_fps = source.fps
     sink: VideoSink | None = None
     samples: list[float] = []
+    loops: list[float] = []
     frames = 0
     started = time.perf_counter()
     try:
         frame = source.read()
         if frame is None:
             raise InputError(f"동영상에 읽을 프레임이 없습니다: {args.input}")
-        view, result = render(frame, profile, args.mode)
-        sink = VideoSink(args.output, source_fps or 30.0, (view.shape[1], view.shape[0]))
-        sink.write_rgb(view)
-        samples.append(result.process_ms)
-        frames = 1
-        while True:
-            frame = source.read()
-            if frame is None:
-                break
-            view, result = render(frame, profile, args.mode)
+        while frame is not None:
+            tick = time.perf_counter()
+            view, process_ms = transform_frame(frame, profile, args.mode, processor)
+            if sink is None:
+                sink = VideoSink(args.output, source_fps or 30.0, (view.shape[1], view.shape[0]))
             sink.write_rgb(view)
-            samples.append(result.process_ms)
+            loops.append((time.perf_counter() - tick) * 1000.0)
+            samples.append(process_ms)
             frames += 1
-            if frames % 30 == 0:
-                print(f"frames={frames} last_process_ms={result.process_ms:.2f}", file=sys.stderr)
+            if frames % 60 == 0:
+                print(f"frames={frames} last_process_ms={process_ms:.2f}", file=sys.stderr)
+            frame = source.read()
     finally:
         source.release()
         if sink is not None:
             sink.release()
     elapsed_ms = (time.perf_counter() - started) * 1000.0
     process = np.asarray(samples, dtype=np.float64)
+    loop = np.asarray(loops, dtype=np.float64)
+    median = float(np.median(process)) if frames else 0.0
+    median_loop = float(np.median(loop)) if frames else 0.0
+    budget_ms = 1000.0 / source_fps if source_fps > 0 else 1000.0 / 30.0
     summary = {
         "input": args.input,
         "output": str(sink.path) if sink is not None else args.output,
         "codec": sink.codec if sink is not None else "",
         "fell_back": bool(sink.fell_back) if sink is not None else False,
+        "device": device,
         "frames": frames,
+        "frames_written": frames,
+        "frames_dropped": 0,
         "source_fps": source_fps,
+        "budget_ms": budget_ms,
         "mean_process_ms": float(process.mean()) if frames else 0.0,
-        "median_process_ms": float(np.median(process)) if frames else 0.0,
-        "transform_fps_from_median": (1000.0 / float(np.median(process))) if frames and float(np.median(process)) > 0 else 0.0,
+        "median_process_ms": median,
+        "median_loop_ms": median_loop,
+        "transform_fps_from_median": (1000.0 / median) if median > 0 else 0.0,
+        "keeps_realtime": bool(frames) and median_loop < budget_ms,
         "elapsed_ms": elapsed_ms,
         "mode": args.mode,
         "cvd_type": profile.cvd_type,
@@ -205,32 +216,36 @@ def command_video(args: argparse.Namespace) -> int:
 def command_webcam(args: argparse.Namespace) -> int:
     profile = resolve_profile(args)
     mode = args.mode
+    processor, device = _open_processor(force_cpu=args.cpu)
     source = WebcamSource(args.camera)
     window = "ColorSight XR"
     try:
         cv2.namedWindow(window, cv2.WINDOW_NORMAL)
         fps_ema: float | None = None
-        print("웹캠 미리보기. q 종료, 1/2/3 유형, [ ] 보정 강도, -/= 시뮬레이션 강도, o/m/c/v 화면, s 저장", file=sys.stderr)
+        shown_loop = 0.0
+        print(f"웹캠 미리보기 ({device}). 받은 프레임은 건너뛰지 않습니다. q 종료", file=sys.stderr)
         while True:
             loop_started = time.perf_counter()
             frame = source.read()
             if frame is None:
                 raise InputError("웹캠 프레임을 읽지 못했습니다. 다른 프로그램이 카메라를 사용 중인지 확인하세요.")
-            image, result = render(frame, profile, mode)
-            loop_ms = (time.perf_counter() - loop_started) * 1000.0
-            instant = 1000.0 / loop_ms if loop_ms > 0 else 0.0
-            fps_ema = instant if fps_ema is None else (0.9 * fps_ema + 0.1 * instant)
-            hud = draw_hud(
-                image,
+            image, process_ms = transform_frame(frame, profile, mode, processor)
+            bgr = cv2.cvtColor(image, cv2.COLOR_RGB2BGR)
+            draw_hud(
+                bgr,
                 [
-                    f"{profile.cvd_type} sev {profile.severity_percent:.0f}% str {profile.strength_percent:.0f}% {mode}",
-                    f"process {result.process_ms:.1f} ms  loop {loop_ms:.1f} ms  {fps_ema:.1f} fps",
+                    f"{device} {profile.cvd_type} sev {profile.severity_percent:.0f}% str {profile.strength_percent:.0f}% {mode}",
+                    f"process {process_ms:.1f} ms  loop {shown_loop:.1f} ms  {0.0 if fps_ema is None else fps_ema:.1f} fps",
                     "assistive recolor, not a medical device",
                     "q quit  1 protan  2 deutan  3 tritan  [ ] strength  s save",
                 ],
+                inplace=True,
             )
-            cv2.imshow(window, cv2.cvtColor(hud, cv2.COLOR_RGB2BGR))
+            cv2.imshow(window, bgr)
             key = cv2.waitKey(1) & 0xFF
+            shown_loop = (time.perf_counter() - loop_started) * 1000.0
+            instant = 1000.0 / shown_loop if shown_loop > 0 else 0.0
+            fps_ema = instant if fps_ema is None else (0.9 * fps_ema + 0.1 * instant)
             if key in (ord("q"), 27):
                 break
             if key == ord("1"):
@@ -263,6 +278,33 @@ def command_webcam(args: argparse.Namespace) -> int:
         source.release()
         cv2.destroyAllWindows()
     return 0
+
+
+def _open_processor(force_cpu: bool):
+    """Return a GPU recolorer, or None when the CPU path should keep every frame."""
+    if force_cpu:
+        return None, "cpu"
+    from colorsight.gpu.recolor import GpuUnavailableError, get_gpu
+
+    try:
+        gpu = get_gpu()
+    except GpuUnavailableError as exc:
+        print(f"GPU를 열 수 없어 CPU로 모든 프레임을 처리합니다: {exc}", file=sys.stderr)
+        return None, "cpu"
+    return gpu, "gpu"
+
+
+def transform_frame(frame: np.ndarray, profile: Profile, mode: str, processor) -> tuple[np.ndarray, float]:
+    """Recolor one frame. The caller writes or shows every returned frame."""
+    if processor is None:
+        view, result = render(frame, profile, mode, measure_clip=False)
+        return view, result.process_ms
+    if mode == "compare":
+        started = time.perf_counter()
+        simulated, _ = processor.recolor(frame, profile, "simulate")
+        corrected, _ = processor.recolor(frame, profile, "correct")
+        return compose_comparison(frame, simulated, corrected), (time.perf_counter() - started) * 1000.0
+    return processor.recolor(frame, profile, mode)
 
 
 def command_benchmark(args: argparse.Namespace) -> int:

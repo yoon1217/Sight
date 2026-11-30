@@ -47,6 +47,9 @@ vec3 encode(vec3 linear) {
 }
 
 void main() {
+    // The first uploaded row is texture y = 0, and readback starts at
+    // framebuffer y = 0. Sampling FragCoord directly keeps that pairing,
+    // so the frame does not need a flip copy on either side.
     vec3 rgb = texelFetch(image, ivec2(gl_FragCoord.xy), 0).rgb;
     if (mode == 0) {
         frag_color = vec4(rgb, 1.0);
@@ -97,6 +100,7 @@ class GpuRecolor:
         self._target = None
         self._fbo = None
         self._size = (0, 0)
+        self._uniform_key = None
         self._released = False
 
     def recolor(self, rgb: np.ndarray, profile: Profile, mode: str) -> tuple[np.ndarray, float]:
@@ -107,22 +111,16 @@ class GpuRecolor:
         height, width = int(rgb.shape[0]), int(rgb.shape[1])
         if width == 0 or height == 0:
             raise ValueError("비어 있는 프레임은 GPU로 처리할 수 없습니다.")
-        uniforms = shader_uniforms(profile, "original" if mode == "original" else mode)
         started = time.perf_counter()
         self._ensure_size(width, height)
-        uploaded = np.ascontiguousarray(np.flipud(rgb))
-        self._source.write(uploaded)
-        self._write_matrix("sim_matrix", uniforms["sim"])
-        self._write_matrix("shift_matrix", uniforms["shift"])
-        self._program["strength"].value = float(uniforms["strength"])
-        self._program["mode"].value = int(uniforms["mode"])
+        self._apply_uniforms(profile, mode)
+        self._source.write(np.ascontiguousarray(rgb))
         self._fbo.use()
-        self._ctx.viewport = (0, 0, width, height)
         self._vao.render(mode=self._ctx.TRIANGLE_STRIP)
         raw = self._fbo.read(components=3, alignment=1)
-        image = np.flipud(np.frombuffer(raw, dtype=np.uint8).reshape(height, width, 3))
+        image = np.frombuffer(raw, dtype=np.uint8).reshape(height, width, 3).copy()
         elapsed_ms = (time.perf_counter() - started) * 1000.0
-        return np.ascontiguousarray(image), elapsed_ms
+        return image, elapsed_ms
 
     def release(self) -> None:
         if self._released:
@@ -146,7 +144,21 @@ class GpuRecolor:
         self._fbo = self._ctx.framebuffer(color_attachments=[self._target])
         self._source.use(0)
         self._program["image"].value = 0
+        self._ctx.viewport = (0, 0, width, height)
         self._size = (width, height)
+        self._uniform_key = None
+
+    def _apply_uniforms(self, profile: Profile, mode: str) -> None:
+        selected = "original" if mode == "original" else mode
+        key = (profile.cvd_type, float(profile.severity_percent), float(profile.strength_percent), selected)
+        if key == self._uniform_key:
+            return
+        uniforms = shader_uniforms(profile, selected)
+        self._write_matrix("sim_matrix", uniforms["sim"])
+        self._write_matrix("shift_matrix", uniforms["shift"])
+        self._program["strength"].value = float(uniforms["strength"])
+        self._program["mode"].value = int(uniforms["mode"])
+        self._uniform_key = key
 
     def _write_matrix(self, name: str, row_major: list[float]) -> None:
         matrix = np.asarray(row_major, dtype=np.float32).reshape(3, 3)

@@ -67,4 +67,4 @@ The CPU function is a pure frame transform so the HLSL kernel can use the same o
 
 `shade_like_gpu` runs that per-pixel order with the IEC formula. On the synthetic frames covered by the tests it stays within one 8-bit code of `process_frame`.
 
-`colorsight image --gpu` runs the same order on this PC's OpenGL device, including texture upload and readback. The measured 720p time is in `docs/development_log.md`. That device is not the Quest GPU, and the Unity shader file is still uncompiled.
+`colorsight image --gpu` runs the same order on this PC's OpenGL device, including texture upload and readback. Video and webcam use that path by default and write or show every frame they read. `--cpu` keeps the same frames on the CPU path. The measured 720p time is in `docs/development_log.md`. That device is not the Quest GPU, and the Unity shader file is still uncompiled.

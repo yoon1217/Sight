@@ -36,9 +36,13 @@ def compose_comparison(
     return canvas
 
 
-def draw_hud(rgb: np.ndarray, lines: list[str]) -> np.ndarray:
-    """Return a copy with an ASCII status block in the top-left corner."""
-    canvas = rgb.copy()
+def draw_hud(rgb: np.ndarray, lines: list[str], *, inplace: bool = False) -> np.ndarray:
+    """Draw an ASCII status block in the top-left corner.
+
+    ``inplace`` reuses the caller's array. The webcam loop uses that so a
+    preview frame is not copied twice before it reaches the window.
+    """
+    canvas = rgb if inplace else rgb.copy()
     y = 22
     for line in lines:
         cv2.putText(

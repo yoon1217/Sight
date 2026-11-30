@@ -49,6 +49,36 @@ def test_cli_profile_save(tmp_path):
     assert loaded.strength_percent == 40
 
 
+def test_video_writes_every_frame_on_cpu_and_gpu(tmp_path, capsys):
+    import json
+
+    from colorsight.input.video_source import VideoSource
+    from colorsight.output.video_writer import VideoSink
+
+    source_path = tmp_path / "in.avi"
+    with VideoSink(source_path, 30, (32, 24)) as sink:
+        for index in range(4):
+            frame = np.zeros((24, 32, 3), dtype=np.uint8)
+            frame[:, :] = (40 + index * 40, 20, 180)
+            sink.write_rgb(frame)
+        saved_source = sink.path
+
+    for flag in (["--cpu"], []):
+        destination = tmp_path / ("cpu.avi" if flag else "gpu.avi")
+        code = main(["video", "--input", str(saved_source), "--output", str(destination), "--type", "deutan", "--severity", "100", "--strength", "80", *flag])
+        assert code == 0
+        payload = json.loads(capsys.readouterr().out)
+        assert payload["frames"] == 4
+        assert payload["frames_written"] == 4
+        assert payload["frames_dropped"] == 0
+        assert payload["device"] == ("cpu" if flag else "gpu")
+        with VideoSource(payload["output"]) as video:
+            count = 0
+            while video.read() is not None:
+                count += 1
+        assert count == 4
+
+
 def test_public_imports_do_not_cycle():
     env = os.environ.copy()
     env["PYTHONPATH"] = str(Path(__file__).resolve().parents[1] / "src")

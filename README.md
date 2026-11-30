@@ -50,7 +50,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m colorsight video --input clip.avi --output output\clip.avi --type protan --severity 100 --strength 70
 ```
 
-동영상 출력이 `.mp4`이면 `mp4v`를 시도하고, 그 인코더가 없으면 MJPG `.avi`로 바꿔 저장한다. 끝난 뒤 JSON의 `output`이 실제 경로다.
+동영상과 웹캠은 GPU로 받은 프레임을 모두 처리한다. JSON의 `frames_dropped`는 0이고, `frames_written`은 읽은 프레임 수와 같다. GPU를 열 수 없거나 `--cpu`를 주면 CPU로 같은 프레임을 모두 처리한다. 출력이 `.mp4`이면 `mp4v`를 시도하고, 그 인코더가 없으면 MJPG `.avi`로 바꿔 저장한다. 끝난 뒤 JSON의 `output`이 실제 경로다. `keeps_realtime`은 처리 시간 중앙값이 원본 프레임 간격보다 짧은지다.
 
 웹캠:
 
