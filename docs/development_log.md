@@ -71,13 +71,30 @@ Unity와 Quest는 이 PC에 없다. 추가한 것은 실행 파일이 아니라 
 - `unity/Assets/Shaders/ColorSightCamera.shader`가 `_MainTex`를 읽고 그 값으로 시뮬레이션 또는 보정을 한다.
 - `ColorSightMaterialSetup.cs`가 그 JSON을 머티리얼에 넣고 텍스처를 슬롯에 넣는다.
 - 셰이더와 스크립트는 컴파일하지 않았다. 헤드셋 카메라 API는 호출하지 않는다.
-- CPU에서 셰이더와 같은 수식 순서를 돌리면, 테스트한 프레임에서 기존 `process_frame`과 코드값 차이가 1 이하다. GPU에서 같은 결과를 확인한 것은 아니다.
+- CPU에서 셰이더와 같은 수식 순서를 돌리면, 테스트한 프레임에서 기존 `process_frame`과 코드값 차이가 1 이하다. 이 PC의 OpenGL에서도 그 범위 안이었다. Unity 셰이더 파일 자체를 컴파일한 것은 아니다.
+
+## 2026-12-01 이 PC의 GPU
+
+OpenGL 3.3, NVIDIA GeForce RTX 3060, 드라이버 621.14. 업로드, 그리기, 읽기까지 포함한 시간이다. deutan, 심각도 100, 보정 강도 80, 합성 그라디언트, 워밍업 3회 뒤 20회.
+
+| 크기 | 중앙값 | 중앙값으로 환산한 처리량 |
+| --- | --- | --- |
+| 1280×720 | 4.02 ms | 초당 249 프레임 |
+| 640×480 | 0.56 ms | 초당 1792 프레임 |
+
+720p 한 프레임은 CPU 경로와 비교해 코드값 차이가 최대 1이었다. Quest GPU에서 측정한 값은 아니다.
+
+실행:
+
+```powershell
+.\.venv\Scripts\python.exe -m colorsight image --gpu --input samples\color_chart.png --output output\chart_gpu.png --profile samples\profiles\deutan.json
+```
 
 ## 아직 남은 것
 
 - 실제 웹캠이 있는 PC에서 미리보기 창의 키 조작을 한 번 확인할 것
-- 720p를 안정적으로 30 fps 이상으로 올릴 것. 지금은 CPU NumPy 경로다. GPU는 Unity 단계의 일이다
+- CPU 720p는 여전히 약 24 fps다. 30 fps를 넘긴 경로는 이 PC의 OpenGL이다
 - 채도가 높은 입력의 클리핑을 줄이는 방법은 사용자 강도로 조절하는 것뿐이다. 별도 톤 맵은 넣지 않았다
 - 유형과 퍼센트는 사용자가 고르는 모델 파라미터다. 색각 검사로 추정하지 않는다
 - Unity가 설치된 곳에서 `ColorSightCamera.shader`를 컴파일할 것
-- Quest에서 카메라 텍스처를 `_MainTex`에 넣고 실측할 것. 전체 시야 대체는 그 다음 질문이다
+- Quest에서 카메라 텍스처를 `_MainTex`에 넣고 실측할 것. 이 PC의 OpenGL 시간은 헤드셋 시간이 아니다. 전체 시야 대체는 그 다음 질문이다

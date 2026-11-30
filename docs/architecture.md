@@ -65,4 +65,6 @@ The CPU function is a pure frame transform so the HLSL kernel can use the same o
 
 `colorsight shader-uniforms` writes the Machado matrix for the profile's severity, the Fidaner shift, strength in 0..1, and a mode integer: 0 original, 1 simulate, 2 correct. `ColorSightCamera.shader` samples `_MainTex` with those values. `compare` stays a CPU layout and is not a shader mode.
 
-`shade_like_gpu` runs that per-pixel order with the IEC formula. On the synthetic frames covered by the tests it stays within one 8-bit code of `process_frame`. That is a CPU check of the formula. The shader has not been compiled, and no headset texture has been sampled.
+`shade_like_gpu` runs that per-pixel order with the IEC formula. On the synthetic frames covered by the tests it stays within one 8-bit code of `process_frame`.
+
+`colorsight image --gpu` runs the same order on this PC's OpenGL device, including texture upload and readback. The measured 720p time is in `docs/development_log.md`. That device is not the Quest GPU, and the Unity shader file is still uncompiled.

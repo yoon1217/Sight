@@ -39,6 +39,7 @@ def build_parser() -> argparse.ArgumentParser:
     image.add_argument("--input", required=True, help="입력 이미지 경로")
     image.add_argument("--output", required=True, help="출력 이미지 경로")
     image.add_argument("--mode", default="correct", help="original, simulate, correct, compare")
+    image.add_argument("--gpu", action="store_true", help="이 PC의 OpenGL로 처리합니다. Quest GPU가 아닙니다.")
     image.set_defaults(func=command_image)
 
     video = sub.add_parser("video", help="로컬 동영상을 처리하고 저장합니다.")
@@ -125,6 +126,23 @@ def render(rgb: np.ndarray, profile: Profile, mode: str, measure_clip: bool = Fa
 def command_image(args: argparse.Namespace) -> int:
     profile = resolve_profile(args)
     rgb = read_rgb_image(args.input)
+    if args.gpu:
+        from colorsight.gpu.recolor import recolor_image
+
+        image, process_ms, renderer = recolor_image(rgb, profile, args.mode)
+        write_rgb_image(args.output, image)
+        print(json.dumps({
+            "input": args.input,
+            "output": args.output,
+            "mode": args.mode,
+            "cvd_type": profile.cvd_type,
+            "severity_percent": profile.severity_percent,
+            "strength_percent": profile.strength_percent,
+            "process_ms": process_ms,
+            "gpu": renderer,
+            "gpu_note": "Desktop OpenGL on this PC. Not a Quest measurement.",
+        }, ensure_ascii=False, indent=2))
+        return 0
     image, result = render(rgb, profile, args.mode, measure_clip=True)
     write_rgb_image(args.output, image)
     _print_result(profile, result, extra={"input": args.input, "output": args.output, "mode": result.mode})

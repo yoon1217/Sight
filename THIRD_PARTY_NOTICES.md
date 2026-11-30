@@ -10,6 +10,8 @@ ColorSight XR's own code in this repository was written for this project. It doe
 | NumPy | 2.4.6 | BSD 3-Clause |
 | OpenCV (`opencv-python`) | 5.1.0 | Apache License 2.0 |
 | pytest | 9.2.0 (development only) | MIT |
+| ModernGL | 5.13.0 | MIT |
+| glcontext | 3.2.0 | MIT |
 
 Install pins are minimum versions in `pyproject.toml`. The versions above are what this machine actually imported on 2026-11-30.
 

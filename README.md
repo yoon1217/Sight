@@ -112,6 +112,12 @@ Unity는 다음 단계에서 필요하다. PC 명령을 실행하는 데는 필�
 
 셰이더에 넘길 행렬은 여기서 만든다. Quest에서 이 JSON을 실행한 적은 없다.
 
+같은 수식을 이 PC의 OpenGL로 돌릴 수 있다. RTX 3060에서 1280×720 보정은 업로드와 읽기까지 중앙값 4.02 ms였다. Quest에서 잰 시간이 아니다.
+
+```powershell
+.\.venv\Scripts\python.exe -m colorsight image --gpu --input samples\color_chart.png --output output\chart_gpu.png --profile samples\profiles\deutan.json
+```
+
 ```powershell
 .\.venv\Scripts\python.exe -m colorsight shader-uniforms --profile samples\profiles\deutan.json --output output\deutan_uniforms.json
 ```
