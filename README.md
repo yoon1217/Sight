@@ -60,6 +60,14 @@ python -m venv .venv
 
 카메라가 없으면 종료 코드 3이다. 이 개발 PC에는 카메라가 없어서 미리보기 창은 확인하지 못했다. 없는 카메라 처리는 테스트와 이 명령으로 확인했다.
 
+이 모니터에서 자기 정도를 맞추려면:
+
+```powershell
+.\.venv\Scripts\python.exe -m colorsight calibrate --output output\self_match.json
+```
+
+세 축의 혼동색을 보여 주고, 같으면 `S`, 다르면 `D`다. 맞추는 동안 퍼센트는 숨긴다. 끝나면 1% 단위로 다시 맞추고 보정 강도를 고른 뒤 JSON으로 저장한다. 확인 문항을 두 번 놓치면 저장하지 않는다. 색각 검사가 아니고 진단이 아니다. 저장된 프로필은 `--profile output\self_match.json`으로 웹캠이나 동영상에 넣는다. 한 축만 맞출 때는 `--type deutan`을 준다.
+
 처리 시간만 보려면:
 
 ```powershell

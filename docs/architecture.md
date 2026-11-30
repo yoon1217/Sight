@@ -5,7 +5,7 @@ ColorSight XR's PC slice is a color transform with replaceable inputs. The trans
 ## What runs today
 
 ```
-image / video / webcam
+image / video / webcam / calibrate
         |
         |  RGB uint8   (OpenCV's BGR is converted at this boundary)
         v
@@ -34,6 +34,7 @@ RGB uint8 + process_ms
 | `src/colorsight/input/` | Image, video, and webcam adapters. Failures raise `InputError` or `WebcamUnavailableError`. |
 | `src/colorsight/output/` | Comparison strip, HUD, video writer, generated color chart. |
 | `src/colorsight/profiles/` | JSON profile. Type, severity percent, strength percent. |
+| `src/colorsight/calibrate/` | Display self-match for those two percents. Not a clinical test. |
 | `src/colorsight/benchmarks/` | Repeat timing and model-distance checks. |
 | `src/colorsight/app.py` | Command line. |
 | `unity/Assets/Shaders/ColorSightTransform.hlsl` | The same formula written for a later shader. Not compiled. |

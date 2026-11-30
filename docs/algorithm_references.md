@@ -60,6 +60,8 @@ Two deliberate differences from the 2005 demo:
 
 A model distance is the Euclidean distance between two RGB triples after a transform in this program. On three diagnostic pairs that the severity-1 model collapses, recoloring increased that distance. The pairs were picked in this repository from a coarse RGB grid. They are not a standard clinical plate, and the increase is not a measurement of a person.
 
+`colorsight calibrate` asks the person at this monitor which confusion-axis pair still looks the same. The resulting percent is the Machado severity that fits those answers. It is not an anomaloscope result, not a plate test, and not a diagnosis. The display is not a calibrated instrument.
+
 Ingling and Tsou (1977) supply the opponent stage inside Machado's derivation. This code does not re-derive their cone integrals. The authors already published the RGB matrices that include that stage.
 
 ## 5. References

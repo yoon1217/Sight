@@ -14,6 +14,7 @@ import numpy as np
 from colorsight import __version__
 from colorsight.benchmarks.separation import CONFUSION_PAIRS, pair_separation
 from colorsight.benchmarks.timing import measure_repeats, synthetic_frame
+from colorsight.core.matrices import CVD_TYPES, normalize_cvd_type
 from colorsight.core.pipeline import process_frame
 from colorsight.core.shader_contract import shader_uniforms
 from colorsight.input.errors import ColorSightError, InputError, WebcamUnavailableError
@@ -76,6 +77,16 @@ def build_parser() -> argparse.ArgumentParser:
     chart = sub.add_parser("make-chart", help="샘플 색상표를 만듭니다.")
     chart.add_argument("--output", default="samples/color_chart.png")
     chart.set_defaults(func=command_make_chart)
+
+    calibrate = sub.add_parser(
+        "calibrate",
+        help="이 모니터에서 혼동축 색쌍으로 유형과 정도를 맞춥니다. 색각 검사가 아닙니다.",
+    )
+    calibrate.add_argument("--type", dest="cvd_type", help="protan, deutan, tritan. 없으면 세 축을 모두 맞춥니다.")
+    calibrate.add_argument("--output", default="output/self_match.json")
+    calibrate.add_argument("--name", default="self-match")
+    calibrate.add_argument("--strength", type=float, help="보정 강도의 시작값 0~100. 창에서 다시 조절합니다.")
+    calibrate.set_defaults(func=command_calibrate)
 
     uniforms = sub.add_parser("shader-uniforms", help="셰이더에 넘길 행렬 JSON을 만듭니다. Quest에서 실행하지 않습니다.")
     _add_profile_args(uniforms)
@@ -347,6 +358,14 @@ def command_profile_save(args: argparse.Namespace) -> int:
     profile.save(args.output)
     print(json.dumps({"saved": args.output, **profile.to_dict()}, ensure_ascii=False, indent=2))
     return 0
+
+
+def command_calibrate(args: argparse.Namespace) -> int:
+    from colorsight.calibrate.window import run_match_window
+
+    types = (normalize_cvd_type(args.cvd_type),) if args.cvd_type else CVD_TYPES
+    strength = 80.0 if args.strength is None else float(args.strength)
+    return run_match_window(types, args.output, args.name, strength)
 
 
 def command_shader_uniforms(args: argparse.Namespace) -> int:
