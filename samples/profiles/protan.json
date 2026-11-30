@@ -1,0 +1,8 @@
+{
+  "format_version": 1,
+  "name": "protan-default",
+  "cvd_type": "protan",
+  "severity_percent": 100,
+  "strength_percent": 80,
+  "notes": "Starting point only. Not a clinical measurement."
+}

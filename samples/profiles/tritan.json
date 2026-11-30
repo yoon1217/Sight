@@ -1,0 +1,8 @@
+{
+  "format_version": 1,
+  "name": "tritan-default",
+  "cvd_type": "tritan",
+  "severity_percent": 100,
+  "strength_percent": 80,
+  "notes": "Starting point only. The published tritan model is the least strongly grounded of the three."
+}

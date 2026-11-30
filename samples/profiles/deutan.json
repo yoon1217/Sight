@@ -1,0 +1,8 @@
+{
+  "format_version": 1,
+  "name": "deutan-default",
+  "cvd_type": "deutan",
+  "severity_percent": 100,
+  "strength_percent": 80,
+  "notes": "Starting point only. Severity 100 uses the published dichromacy matrix. Strength is a preference, not a measured prescription."
+}

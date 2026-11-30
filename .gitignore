@@ -1,0 +1,25 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+# Generated user results at the repository root. The package lives in src/colorsight/output.
+/output/
+*.log
+
+# User captures. The checked-in color chart is under samples/.
+samples/webcam_*.png
+samples/webcam_*.jpg
+
+# Unity (later phases). Do not commit generated project state.
+unity/Library/
+unity/Logs/
+unity/Temp/
+unity/obj/
+unity/UserSettings/
+unity/*.csproj
+unity/*.sln
