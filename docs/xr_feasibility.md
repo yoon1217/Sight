@@ -16,7 +16,7 @@ The shader sample's own description is a custom fragment shader on that camera t
 
 Access to a camera texture is not the same thing as replacing the system passthrough across the whole visual field. The pages above do not state that an application may repaint the default passthrough the compositor shows to both eyes. That question stays a separate technical spike. It is not assumed to be true.
 
-This repository does not copy the sample shader. The HLSL file under `unity/Assets/Shaders/` is the PC formula written out so the next port does not invent a second one. It has not been compiled, and it is not wired to `PassthroughCameraAccess`.
+This repository does not copy the sample shader. `ColorSightCamera.shader` samples a texture slot and uses the PC formula. A C# helper can upload the uniform JSON and assign a `Texture`. Neither file calls the headset camera API, neither has been compiled, and a filled texture slot is not full-field replacement.
 
 ## Risks to keep even if a texture can be shaded
 

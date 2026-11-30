@@ -88,6 +88,13 @@ float3 ColorSightLinearToSrgb(float3 linear)
         ColorSightLinearToSrgb1(linear.b));
 }
 
+float3 ColorSightSimulate(float3 encodedSrgb, float3x3 simMatrix)
+{
+    float3 linear = ColorSightSrgbToLinear(saturate(encodedSrgb));
+    float3 simulated = saturate(mul(simMatrix, linear));
+    return ColorSightLinearToSrgb(simulated);
+}
+
 float3 ColorSightDaltonize(float3 encodedSrgb, float3x3 simMatrix, float3x3 shiftMatrix, float strength)
 {
     float3 linear = ColorSightSrgbToLinear(saturate(encodedSrgb));

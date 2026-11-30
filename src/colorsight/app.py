@@ -15,6 +15,7 @@ from colorsight import __version__
 from colorsight.benchmarks.separation import CONFUSION_PAIRS, pair_separation
 from colorsight.benchmarks.timing import measure_repeats, synthetic_frame
 from colorsight.core.pipeline import process_frame
+from colorsight.core.shader_contract import shader_uniforms
 from colorsight.input.errors import ColorSightError, InputError, WebcamUnavailableError
 from colorsight.input.image_source import read_rgb_image, write_rgb_image
 from colorsight.input.video_source import VideoSource
@@ -72,6 +73,12 @@ def build_parser() -> argparse.ArgumentParser:
     chart = sub.add_parser("make-chart", help="샘플 색상표를 만듭니다.")
     chart.add_argument("--output", default="samples/color_chart.png")
     chart.set_defaults(func=command_make_chart)
+
+    uniforms = sub.add_parser("shader-uniforms", help="셰이더에 넘길 행렬 JSON을 만듭니다. Quest에서 실행하지 않습니다.")
+    _add_profile_args(uniforms)
+    uniforms.add_argument("--mode", default="correct")
+    uniforms.add_argument("--output", help="저장할 JSON 경로. 없으면 화면에만 출력합니다.")
+    uniforms.set_defaults(func=command_shader_uniforms)
     return parser
 
 
@@ -279,6 +286,18 @@ def command_profile_save(args: argparse.Namespace) -> int:
     profile = profile.adjusted(name=args.name, notes=args.notes)
     profile.save(args.output)
     print(json.dumps({"saved": args.output, **profile.to_dict()}, ensure_ascii=False, indent=2))
+    return 0
+
+
+def command_shader_uniforms(args: argparse.Namespace) -> int:
+    profile = resolve_profile(args)
+    payload = shader_uniforms(profile, args.mode)
+    text = json.dumps(payload, indent=2)
+    if args.output:
+        target = Path(args.output)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text + "\n", encoding="utf-8")
+    print(text)
     return 0
 
 

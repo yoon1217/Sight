@@ -109,3 +109,9 @@ OpenCV 글꼴이 한글을 그리지 못하므로 화면 글자는 ASCII다.
 - 이 PC의 웹캠 미리보기. 카메라가 없었다
 
 Unity는 다음 단계에서 필요하다. PC 명령을 실행하는 데는 필요 없다.
+
+셰이더에 넘길 행렬은 여기서 만든다. Quest에서 이 JSON을 실행한 적은 없다.
+
+```powershell
+.\.venv\Scripts\python.exe -m colorsight shader-uniforms --profile samples\profiles\deutan.json --output output\deutan_uniforms.json
+```

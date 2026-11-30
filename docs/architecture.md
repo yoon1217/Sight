@@ -60,3 +60,9 @@ Machado's matrices, and the error shift, can leave the sRGB cube. Negative value
 ## What this split is for
 
 The CPU function is a pure frame transform so the HLSL kernel can use the same order: decode, one 3x3 simulation, one 3x3 shift, strength, clip, encode. A headset camera, if it becomes available, should feed that kernel. It should not grow a second, undocumented color formula.
+
+## Shader contract
+
+`colorsight shader-uniforms` writes the Machado matrix for the profile's severity, the Fidaner shift, strength in 0..1, and a mode integer: 0 original, 1 simulate, 2 correct. `ColorSightCamera.shader` samples `_MainTex` with those values. `compare` stays a CPU layout and is not a shader mode.
+
+`shade_like_gpu` runs that per-pixel order with the IEC formula. On the synthetic frames covered by the tests it stays within one 8-bit code of `process_frame`. That is a CPU check of the formula. The shader has not been compiled, and no headset texture has been sampled.
